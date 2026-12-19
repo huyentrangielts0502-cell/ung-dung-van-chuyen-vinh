@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xe Tải Vinh — đặt xe chuyển nhà</title>
+<meta name="description" content="Đặt xe tải 1,4 tấn và 2,5 tấn tại TP Vinh: đo quãng đường trên bản đồ, báo giá ngay, chuyển nhà trọn gói, bốc xếp, tháo lắp, đặt lịch và đặt cọc qua QR ngân hàng.">
+<meta name="theme-color" content="#0f2a44">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><rect x="1" y="4" width="23" height="15" rx="2"/><path d="M24 9h8l6 6v4H24z"/><circle cx="9" cy="21" r="4"/><circle cx="31" cy="21" r="4"/></svg><b id="brandName">Xe Tải Vinh</b></div>
+  <a class="hot" id="hotline" href="#">Gọi</a>
+</header>
+
+<main class="layout">
+  <section class="mapwrap">
+    <div id="map" aria-label="Bản đồ chọn điểm đi và điểm đến"></div>
+    <div class="maphint" id="mapHint">Chạm bản đồ để đặt <b>điểm đi</b></div>
+    <div class="legend"><span class="dot a"></span>Đi <span class="dot b"></span>Đến <span class="ring"></span>Nội thành Vinh (Ø10 km)</div>
+  </section>
+
+  <section class="panel">
+    <ol class="steps" id="steps">
+      <li data-s="1" class="on">Lộ trình</li><li data-s="2">Dịch vụ</li><li data-s="3">Lịch hẹn</li><li data-s="4">Thanh toán</li>
+    </ol>
+
+    <!-- BƯỚC 1 -->
+    <div class="step" data-step="1">
+      <h1>Chuyển đồ đi đâu?</h1>
+      <div class="field addr">
+        <label for="fromQ"><span class="dot a"></span>Điểm đi</label>
+        <div class="row"><input id="fromQ" autocomplete="off" placeholder="Nhập địa chỉ, ví dụ: 12 Lê Lợi, Vinh"><button type="button" class="ghost sm" data-pick="from">Bản đồ</button></div>
+        <ul class="sug" id="fromSug"></ul>
+      </div>
+      <div class="field addr">
+        <label for="toQ"><span class="dot b"></span>Điểm đến</label>
+        <div class="row"><input id="toQ" autocomplete="off" placeholder="Nhập địa chỉ nơi đến"><button type="button" class="ghost sm" data-pick="to">Bản đồ</button></div>
+        <ul class="sug" id="toSug"></ul>
+      </div>
+      <button type="button" class="ghost" id="myLoc">Dùng vị trí hiện tại làm điểm đi</button>
+      <div class="route" id="routeBox" hidden>
+        <div><small>Quãng đường</small><b id="km">–</b></div>
+        <div><small>Thời gian chạy</small><b id="dur">–</b></div>
+        <div><small>Khu vực</small><b id="zone">–</b></div>
+      </div>
+      <p class="note" id="routeNote"></p>
+    </div>
+
+    <!-- BƯỚC 2 -->
+    <div class="step" data-step="2" hidden>
+      <h2>Chọn dịch vụ</h2>
+      <div class="cards" id="svc">
+        <button type="button" data-v="xe"><b>Thuê xe</b><span>Chỉ thuê xe chở, tự bốc xếp</span></button>
+        <button type="button" data-v="nha"><b>Chuyển nhà trọn gói</b><span>Bốc xếp, tháo lắp, chụp ảnh đồ</span></button>
+        <button type="button" data-v="hang"><b>Chở hàng hóa</b><span>Hàng bao, thùng, vật liệu</span></button>
+      </div>
+
+      <div id="photoBox" class="block" hidden>
+        <h3>Ảnh đồ cần chuyển <em>bắt buộc</em></h3>
+        <p class="note">Chụp toàn cảnh từng phòng và các món lớn (tủ, giường, tủ lạnh…) để báo giá chính xác.</p>
+        <div class="photos" id="photos"></div>
+        <div class="row">
+          <label class="btn" for="cam">Chụp ảnh</label>
+          <input type="file" id="cam" accept="image/*" capture="environment" multiple hidden>
+          <label class="btn ghost" for="gal">Chọn từ thư viện</label>
+          <input type="file" id="gal" accept="image/*" multiple hidden>
+        </div>
+      </div>
+
+      <div id="sizeBox" class="block">
+        <h3 id="sizeTitle">Khối lượng đồ</h3>
+        <div class="chips" id="presets">
+          <button type="button" data-k="3">Phòng trọ ~3 khối</button>
+          <button type="button" data-k="7">Căn hộ 1 phòng ngủ ~7 khối</button>
+          <button type="button" data-k="12">Nhà 2 phòng ngủ ~12 khối</button>
+          <button type="button" data-k="17">Nhà 3 phòng ngủ ~17 khối</button>
+        </div>
+        <div class="grid2">
+          <div class="field" id="khoiField"><label for="khoi">Số khối (m³)</label><input id="khoi" type="number" inputmode="decimal" min="0" step="0.5" placeholder="VD: 6"></div>
+          <div class="field"><label for="kg">Hoặc cân nặng (kg)</label><input id="kg" type="number" inputmode="numeric" min="0" step="50" placeholder="VD: 800"></div>
+        </div>
+        <p class="advice" id="advice" hidden></p>
+      </div>
+
+      <h3>Chọn xe</h3>
+      <div class="cards trucks" id="trucks">
+        <button type="button" data-v="1.4"><b>Xe 1,4 tấn</b><span id="p14">200.000đ nội thành · 15k/km</span><small>1–9 khối · 50 kg–1,5 tấn</small></button>
+        <button type="button" data-v="2.5"><b>Xe 2,5 tấn</b><span id="p25">250.000đ nội thành · 20k/km</span><small>10–18 khối · 1,5–2,5 tấn</small></button>
+      </div>
+
+      <div id="loadBox" class="block" hidden>
+        <label class="switch"><input type="checkbox" id="loadOn"><span>Thêm bốc xếp 2 đầu (đi và đến)</span></label>
+        <div id="loadNha" hidden>
+          <div class="seg" id="loadAmt">
+            <button type="button" data-v="nua" class="on">Đồ nửa xe</button><button type="button" data-v="ca">Đồ đầy xe</button>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="fFrom">Tầng ở điểm đi</label><select id="fFrom"></select></div>
+            <div class="field"><label for="fTo">Tầng ở điểm đến</label><select id="fTo"></select></div>
+          </div>
+          <p class="note" id="loadNote"></p>
+        </div>
+        <p class="note" id="loadHang" hidden></p>
+      </div>
+
+      <div id="tlBox" class="block" hidden>
+        <h3>Tháo lắp đồ <em>tuỳ chọn</em></h3>
+        <div class="tl" id="tl"></div>
+      </div>
+    </div>
+
+    <!-- BƯỚC 3 -->
+    <form class="step" data-step="3" id="custForm" hidden novalidate>
+      <h2>Thông tin và lịch chuyển</h2>
+      <div class="field"><label for="name">Họ tên</label><input id="name" autocomplete="name" required placeholder="Nguyễn Văn A"></div>
+      <div class="field"><label for="phone">Số điện thoại</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="09xx xxx xxx"></div>
+      <div class="field"><label for="addrFrom">Địa chỉ lấy đồ (số nhà, ngõ, phường)</label><input id="addrFrom" required></div>
+      <div class="field"><label for="addrTo">Địa chỉ giao đồ</label><input id="addrTo" required></div>
+      <div class="grid2">
+        <div class="field"><label for="date">Ngày chuyển</label><input id="date" type="date" required></div>
+        <div class="field"><label for="time">Giờ chuyển</label><select id="time" required></select></div>
+      </div>
+      <div class="field"><label for="memo">Ghi chú cho tài xế</label><textarea id="memo" rows="2" placeholder="Ngõ nhỏ xe khó vào, có đồ dễ vỡ…"></textarea></div>
+      <p class="err" id="custErr"></p>
+    </form>
+
+    <!-- BƯỚC 4 -->
+    <div class="step" data-step="4" hidden>
+      <h2>Xác nhận và thanh toán</h2>
+      <div class="bill" id="bill"></div>
+      <div class="seg" id="payMode">
+        <button type="button" data-v="coc" class="on">Đặt cọc</button><button type="button" data-v="full">Trả toàn bộ</button>
+      </div>
+      <div class="pay" id="payBox"></div>
+      <label class="switch"><input type="checkbox" id="agree"><span>Tôi đồng ý giá trên là tạm tính; giá chốt sau khi tài xế xem đồ thực tế nếu khác ảnh/khối lượng khai báo.</span></label>
+      <p class="err" id="payErr"></p>
+    </div>
+
+    <!-- XONG -->
+    <div class="step done" data-step="5" hidden>
+      <h2>Đã nhận đơn!</h2>
+      <p>Mã đơn <b id="doneCode"></b>. Chúng tôi sẽ gọi lại xác nhận tiền cọc và giờ xe đến.</p>
+      <p class="note" id="doneNote"></p>
+      <div class="row">
+        <button type="button" class="btn" id="copySum">Sao chép thông tin đơn</button>
+        <a class="btn ghost" id="zaloLink" href="#" target="_blank" rel="noopener">Gửi qua Zalo</a>
+        <a class="btn ghost" id="mailLink" href="#">Gửi qua Gmail</a>
+      </div>
+      <pre id="sumText"></pre>
+      <button type="button" class="ghost" id="newOrder">Đặt đơn mới</button>
+    </div>
+  </section>
+</main>
+
+<footer class="bar" id="bar">
+  <div><small id="barLabel">Tạm tính</small><b id="total">0đ</b></div>
+  <button type="button" class="ghost" id="back" hidden>Quay lại</button>
+  <button type="button" class="btn" id="next">Tiếp tục</button>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="pricing.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
